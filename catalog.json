@@ -1,0 +1,53 @@
+{
+  "schema": "ps4-14.05-boundary-research/2",
+  "target": {
+    "console": "PS4",
+    "firmware": "14.05",
+    "priority": "WebKit sandbox boundary"
+  },
+  "workflow": [
+    "browser observations",
+    "reproduce anomalous result",
+    "map behavior to exact WebKit source",
+    "independent boundary evidence",
+    "minimal responsible PoC",
+    "report"
+  ],
+  "leads": [
+    {
+      "id": "offscreen-canvas",
+      "area": "WebKit/Canvas",
+      "status": "not-exposed-in-prior-test",
+      "note": "Earlier report showed OffscreenCanvas undefined in Window/Worker. API absence is not evidence of an exploitable defect."
+    },
+    {
+      "id": "canvas-getcontext-reentrancy",
+      "area": "WebKit/Canvas",
+      "status": "source-guard-observed",
+      "note": "Earlier source comparison reported a reentrancy guard in HTMLCanvasElement. The previous dynamic probe did not exercise the getter path."
+    },
+    {
+      "id": "fontproxy-lifetime",
+      "area": "WebKit/Fonts",
+      "status": "source-change-observed",
+      "note": "Earlier comparison reported FontProxy lifetime changes. Prior malformed-font test normalized safely."
+    },
+    {
+      "id": "webkit-14.00-14.04-chain",
+      "area": "WebKit",
+      "status": "not-confirmed-on-14.05",
+      "note": "Do not infer compatibility from adjacent firmware."
+    },
+    {
+      "id": "af-unix-msg-peek-uaf",
+      "area": "Kernel/sockets",
+      "status": "reported-fixed-in-14.05",
+      "note": "Research note only; confirm against primary sources before conclusions."
+    }
+  ],
+  "status_meanings": {
+    "PASS": "expected safe behavior or capability observed",
+    "INFO": "unavailable or inconclusive",
+    "ALERT": "unexpected behavior requiring independent reproduction; not proof of escape"
+  }
+}

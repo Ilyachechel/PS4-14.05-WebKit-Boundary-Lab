@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PS4 14.05 — WebKit Boundary Lab</title>
+<style>
+:root{color-scheme:dark;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif;background:#10131a;color:#e8edf5}
+body{max-width:900px;margin:0 auto;padding:22px}h1{font-size:25px}p{line-height:1.5;color:#bac5d5}
+button{background:#2867d8;color:white;border:0;border-radius:10px;padding:13px 17px;font-size:15px;margin:5px 7px 5px 0}
+button.secondary{background:#303a4b}textarea{width:100%;min-height:240px;background:#090c12;color:#b9e3c2;border:1px solid #39465b;border-radius:10px;padding:12px;box-sizing:border-box}
+.panel{background:#191f2b;border:1px solid #30394a;border-radius:14px;padding:15px;margin:14px 0}.muted{font-size:13px;color:#9aa8bb}
+#status{font-weight:bold}.ok{color:#77d69b}.warn{color:#ffcb70}.bad{color:#ff8585}
+</style></head><body>
+<h1>PS4 14.05 — WebKit Boundary Lab</h1>
+<p>Единый безопасный стенд: фиксирует доступные Web API, проверяет базовые ограничения same-origin и sandbox iframe, сохраняет воспроизводимые отчёты. Он не запускает memory-corruption-тесты и не пытается обходить защиту.</p>
+<div class="panel"><div id="status">Ожидание запуска</div><p class="muted">Перед тестом закрой лишние вкладки. Запусти сканирование минимум три раза после перезагрузки браузера и сравни отчёты.</p>
+<button id="run">Запустить полный набор</button><button id="again" class="secondary">Повторить и сравнить</button><button id="save" class="secondary" disabled>Скачать JSON</button></div>
+<div class="panel"><b>Результаты</b><p id="counts" class="muted">Пока нет данных.</p><textarea id="out" spellcheck="false" placeholder="JSON-отчёт появится здесь..."></textarea></div>
+<div class="panel"><b>Что означает результат</b><p class="muted">PASS — ожидаемое поведение теста подтверждено. INFO — API отсутствует или тест не смог сделать вывод. ALERT — наблюдалось неожиданное поведение, которое требует независимого повторения. Ни один статус сам по себе не доказывает sandbox escape.</p></div>
+<script>
+(()=> {
+"use strict";
+let last=null, previous=null;
+const $=id=>document.getElementById(id);
+const checks=[];
+function add(id,status,detail){checks.push({id,status,detail:String(detail).slice(0,500)});}
+function test(id,fn){try{const r=fn();add(id,r.status||"PASS",r.detail||"");}catch(e){add(id,"INFO",e.name+": "+e.message);}}
+async function asyncTest(id,fn){try{const r=await fn();add(id,r.status||"PASS",r.detail||"");}catch(e){add(id,"INFO",e.name+": "+e.message);}}
+function sandboxFrameTest(){
+ return new Promise(resolve=>{
+  const f=document.createElement("iframe"); f.setAttribute("sandbox","allow-scripts");
+  f.style.display="none";
+  f.onload=()=>{try{
+   const expected=f.contentDocument===null;
+   const result={status:expected?"PASS":"ALERT",detail:expected?"Sandboxed iframe has opaque origin; parent cannot read its document through this reference.":"Unexpected parent access to sandboxed iframe document."};
+   f.remove();resolve(result);
+  }catch(e){f.remove();resolve({status:"PASS",detail:"Access blocked: "+e.name});}};
+  f.srcdoc="<script>parent.postMessage({kind:'boundary-lab-frame-ready'},'*')<\\/script>";
+  window.addEventListener("message",function handler(ev){
+   if(ev.source===f.contentWindow&&ev.data&&ev.data.kind==="boundary-lab-frame-ready"){
+    window.removeEventListener("message",handler);
+    try{const blocked=f.contentDocument===null;f.remove();resolve({status:blocked?"PASS":"ALERT",detail:blocked?"Opaque-origin frame document is inaccessible to parent.":"Parent unexpectedly accessed sandboxed frame."});}
+    catch(e){f.remove();resolve({status:"PASS",detail:"Parent access blocked: "+e.name});}
+   }
+  });
+  document.body.appendChild(f);
+  setTimeout(()=>{if(f.isConnected){f.remove();resolve({status:"INFO",detail:"Timed out waiting for sandbox iframe."});}},2500);
+ });
+}
+async function run(){
+ previous=last;checks.length=0;$("status").textContent="Выполняется…";
+ const sync=[
+ ["js.promise",()=>({detail:typeof Promise})],
+ ["js.typed-array",()=>({detail:typeof Uint8Array})],
+ ["js.proxy",()=>({detail:typeof Proxy})],
+ ["js.bigint",()=>({detail:typeof BigInt})],
+ ["js.text-encoder",()=>({detail:typeof TextEncoder})],
+ ["dom.parser",()=>({detail:typeof DOMParser})],
+ ["dom.mutation-observer",()=>({detail:typeof MutationObserver})],
+ ["dom.range",()=>({detail:typeof Range})],
+ ["worker.constructor",()=>({status:typeof Worker==="function"?"PASS":"INFO",detail:typeof Worker})],
+ ["canvas.constructor",()=>({detail:typeof HTMLCanvasElement})],
+ ["offscreen-canvas.window",()=>({status:typeof OffscreenCanvas==="function"?"PASS":"INFO",detail:typeof OffscreenCanvas})],
+ ["wasm",()=>({status:typeof WebAssembly==="object"?"PASS":"INFO",detail:typeof WebAssembly})],
+ ["shared-array-buffer",()=>({status:typeof SharedArrayBuffer==="function"?"PASS":"INFO",detail:typeof SharedArrayBuffer})],
+ ["webgl.constructor",()=>({detail:typeof WebGLRenderingContext})],
+ ["fontface",()=>({detail:typeof FontFace})],
+ ["fetch",()=>({detail:typeof fetch})],
+ ["websocket",()=>({detail:typeof WebSocket})],
+ ["indexeddb",()=>({detail:typeof indexedDB})],
+ ["localstorage",()=>({detail:typeof localStorage})],
+ ["performance",()=>({detail:typeof performance})],
+ ["document.origin",()=>({detail:location.origin||"(opaque/empty)"})],
+ ["document.protocol",()=>({detail:location.protocol})],
+ ["user-agent",()=>({detail:navigator.userAgent})]
+ ];
+ sync.forEach(([id,fn])=>test(id,fn));
+ test("canvas.2d",()=>{const c=document.createElement("canvas"),x=c.getContext("2d");return {status:x?"PASS":"INFO",detail:x?"2D context created":"2D context unavailable"};});
+ test("canvas.readback",()=>{const c=document.createElement("canvas"),x=c.getContext("2d");if(!x)return {status:"INFO",detail:"No 2D context"};x.fillRect(0,0,1,1);return {detail:"pixel="+Array.from(x.getImageData(0,0,1,1).data).join(",")};});
+ test("canvas.measure-text",()=>{const c=document.createElement("canvas"),x=c.getContext("2d");if(!x)return {status:"INFO",detail:"No 2D context"};const m=x.measureText("boundary");return {detail:"width="+m.width};});
+ test("same-origin.self-access",()=>({status:document.documentElement? "PASS":"INFO",detail:"Current document is accessible to its own script."}));
+ await asyncTest("sandbox.iframe-parent-read",sandboxFrameTest);
+ test("storage.local-write-read",()=>{const k="boundary-lab-"+Date.now();try{localStorage.setItem(k,"ok");const v=localStorage.getItem(k);localStorage.removeItem(k);return {status:v==="ok"?"PASS":"INFO",detail:"Temporary same-origin storage round trip: "+v};}catch(e){return {status:"INFO",detail:e.name+": "+e.message};}});
+ const counts={};for(const c of checks)counts[c.status]=(counts[c.status]||0)+1;
+ const report={schema:"ps4-webkit-boundary-lab/2",created:new Date().toISOString(),firmwareTarget:"14.05",userAgent:navigator.userAgent,location:{origin:location.origin,protocol:location.protocol},counts,checks,
+ interpretation:"Capability and boundary-control observations only. This report does not establish process-level sandbox escape, code execution outside WebKit, or kernel access."};
+ last=report;$("out").value=JSON.stringify(report,null,2);$("counts").textContent=checks.length+" проверок: "+Object.entries(counts).map(([k,v])=>k+" "+v).join(" · ");
+ $("status").textContent="Готово";$("status").className="ok";$("save").disabled=false;
+ if(previous){const old=new Map(previous.checks.map(x=>[x.id,x.status]));const changed=checks.filter(x=>old.has(x.id)&&old.get(x.id)!==x.status);$("counts").textContent+=" · Изменилось статусов: "+changed.length;}
+}
+$("run").addEventListener("click",run);$("again").addEventListener("click",run);
+$("save").addEventListener("click",()=>{if(!last)return;const blob=new Blob([JSON.stringify(last,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ps4-14.05-boundary-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
+})();
+</script></body></html>
