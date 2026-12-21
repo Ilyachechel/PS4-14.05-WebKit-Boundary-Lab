@@ -1,53 +1,31 @@
 {
-  "schema": "ps4-14.05-boundary-research/2",
+  "schema": "ps4-14.05-focused-research/1",
   "target": {
     "console": "PS4",
     "firmware": "14.05",
     "priority": "WebKit sandbox boundary"
   },
-  "workflow": [
-    "browser observations",
-    "reproduce anomalous result",
-    "map behavior to exact WebKit source",
-    "independent boundary evidence",
-    "minimal responsible PoC",
-    "report"
-  ],
-  "leads": [
-    {
-      "id": "offscreen-canvas",
-      "area": "WebKit/Canvas",
-      "status": "not-exposed-in-prior-test",
-      "note": "Earlier report showed OffscreenCanvas undefined in Window/Worker. API absence is not evidence of an exploitable defect."
-    },
+  "directions": [
     {
       "id": "canvas-getcontext-reentrancy",
-      "area": "WebKit/Canvas",
-      "status": "source-guard-observed",
-      "note": "Earlier source comparison reported a reentrancy guard in HTMLCanvasElement. The previous dynamic probe did not exercise the getter path."
+      "status": "safe-dynamic-probe",
+      "purpose": "Test nested getContext call during JS argument conversion; observe returned context identity."
     },
     {
-      "id": "fontproxy-lifetime",
-      "area": "WebKit/Fonts",
-      "status": "source-change-observed",
-      "note": "Earlier comparison reported FontProxy lifetime changes. Prior malformed-font test normalized safely."
+      "id": "fontproxy-lifecycle",
+      "status": "safe-lifecycle-probe",
+      "purpose": "Exercise FontFace load/add/measure/delete while retaining a JS reference; this is not a use-after-free test."
     },
     {
-      "id": "webkit-14.00-14.04-chain",
-      "area": "WebKit",
-      "status": "not-confirmed-on-14.05",
-      "note": "Do not infer compatibility from adjacent firmware."
-    },
-    {
-      "id": "af-unix-msg-peek-uaf",
-      "area": "Kernel/sockets",
-      "status": "reported-fixed-in-14.05",
-      "note": "Research note only; confirm against primary sources before conclusions."
+      "id": "offscreencanvas-exposure",
+      "status": "capability-probe",
+      "purpose": "Check OffscreenCanvas constructor, transferControlToOffscreen and Worker exposure."
     }
   ],
-  "status_meanings": {
-    "PASS": "expected safe behavior or capability observed",
-    "INFO": "unavailable or inconclusive",
-    "ALERT": "unexpected behavior requiring independent reproduction; not proof of escape"
-  }
+  "interpretation": {
+    "PASS": "The specific harmless test operation completed.",
+    "INFO": "Unavailable or inconclusive.",
+    "ALERT": "Unexpected result needing independent reproduction."
+  },
+  "limits": "No memory corruption, sandbox bypass, kernel exploit, or system access is attempted."
 }
