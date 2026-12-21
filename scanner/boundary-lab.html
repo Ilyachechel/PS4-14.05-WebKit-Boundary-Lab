@@ -1,31 +1,37 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PS4 14.05 — WebKit Focused Research</title>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PS4 14.05 — WebKit Boundary Lab</title>
 <style>
-:root{color-scheme:dark;font:20px -apple-system,BlinkMacSystemFont,Arial,sans-serif;background:#0d1119;color:#f0f3f8}
-*{box-sizing:border-box}body{max-width:1100px;margin:0 auto;padding:24px}
-h1{font-size:32px;line-height:1.15;margin:8px 0 14px}h2{font-size:25px;margin:0 0 12px}
-p{line-height:1.45;color:#c5cfdd}.muted{font-size:17px;color:#aab7c8}
-.panel{background:#171f2d;border:1px solid #39465b;border-radius:16px;padding:20px;margin:16px 0}
-button{background:#2867d8;color:white;border:0;border-radius:12px;padding:15px 20px;font-size:19px;margin:5px 8px 5px 0}
+:root{color-scheme:dark;font:20px -apple-system,BlinkMacSystemFont,Arial,sans-serif;background:#0b1019;color:#f2f5fa}
+*{box-sizing:border-box}body{max-width:1120px;margin:0 auto;padding:22px}
+h1{font-size:32px;line-height:1.15;margin:7px 0 12px}h2{font-size:25px;margin:0 0 12px}
+p{line-height:1.45;color:#c7d0de}.muted{font-size:17px;color:#aab8ca}
+.panel{background:#161f2d;border:1px solid #39475d;border-radius:16px;padding:20px;margin:15px 0}
+button{background:#2868dc;color:#fff;border:0;border-radius:12px;padding:15px 20px;font-size:19px;margin:5px 8px 5px 0}
 button.secondary{background:#344258}button:disabled{opacity:.4}
-#status{font-size:21px;font-weight:bold}.ok{color:#7fe0a1}.warn{color:#ffd27c}.bad{color:#ff9292}
-#page{min-height:290px}.result{border-top:1px solid #39465b;padding:15px 0}.result:first-child{border-top:0}
+#status{font-size:22px;font-weight:bold}.ok{color:#82e5a5}.warn{color:#ffda8b}
+#page{min-height:320px}.result{border-top:1px solid #39475d;padding:16px 0}.result:first-child{border-top:0}
 .result strong{font-size:20px}.state{display:inline-block;font-weight:bold;padding:5px 10px;border-radius:8px;background:#29364a;margin-right:8px}
 .state.PASS{color:#8ce5a9}.state.INFO{color:#ffdb8d}.state.ALERT{color:#ff9b9b}
-.detail{font-size:18px;line-height:1.45;overflow-wrap:anywhere;margin:9px 0 0;color:#d4dce8}
-textarea{width:100%;min-height:220px;background:#090d14;color:#c9e8d0;border:1px solid #46536a;border-radius:12px;padding:14px;font:16px ui-monospace,monospace}
+.detail{font-size:18px;line-height:1.48;overflow-wrap:anywhere;margin:9px 0 0;color:#d6deea}
+textarea{width:100%;min-height:210px;background:#080d14;color:#c9e8d0;border:1px solid #46536a;border-radius:12px;padding:14px;font:16px ui-monospace,monospace}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .counter{font-size:18px;color:#b8c5d6}
-@media(max-width:650px){body{padding:14px}h1{font-size:27px}.panel{padding:15px}button{width:100%;margin:5px 0}}
-</style></head><body>
-<h1>PS4 14.05 — WebKit Focused Research</h1>
-<p>Три целевых направления: повторный вход в Canvas getContext, безопасный жизненный цикл FontFace/FontProxy и доступность OffscreenCanvas. Отчёт специально увеличен для фотографирования с экрана PS4.</p>
+.bigcount{font-size:25px;font-weight:bold;margin:6px 0}
+@media(max-width:650px){body{padding:13px}h1{font-size:27px}.panel{padding:14px}button{width:100%;margin:5px 0}}
+</style>
+</head>
+<body>
+<h1>PS4 14.05 — WebKit Boundary Lab v3</h1>
+<p>Единый безопасный прогон: Canvas re-entrancy, FontFace/FontProxy lifecycle, DOM/CSS, Worker, типизированная память и доступность Web API. Никаких загрузок не требуется. Результаты разбиты на крупные карточки для фотографирования.</p>
 <div class="panel">
  <div id="status">Ожидание запуска</div>
- <p class="muted">Запусти тесты один раз и дождись завершения. Результаты будут показаны крупными карточками по 2 проверки на экран. Переключай страницы кнопками снизу. Ничего скачивать не требуется.</p>
- <button id="run">Запустить все 3 направления</button>
- <button id="show" class="secondary" disabled>Показать отчёт</button>
+ <p class="muted">Нажми «Запустить все проверки» один раз. Дождись завершения, затем сфотографируй все страницы отчёта и сводку. Кнопки «Назад» и «Далее» переключают по 2 проверки.</p>
+ <button id="run">Запустить все проверки</button>
+ <button id="show" class="secondary" disabled>К отчёту</button>
 </div>
 <div class="panel" id="reportPanel">
  <div class="nav"><button id="prev" class="secondary" disabled>◀ Назад</button><span class="counter" id="counter">Отчёт ещё не создан</span><button id="next" class="secondary" disabled>Далее ▶</button></div>
@@ -33,21 +39,21 @@ textarea{width:100%;min-height:220px;background:#090d14;color:#c9e8d0;border:1px
  <div class="nav"><button id="prev2" class="secondary" disabled>◀ Назад</button><button id="next2" class="secondary" disabled>Далее ▶</button></div>
 </div>
 <div class="panel">
- <h2>Сводка для фотографирования</h2>
+ <h2>Итоговая сводка</h2>
  <div id="summary" class="muted">Ожидание результатов.</div>
 </div>
 <div class="panel">
- <h2>Полный JSON</h2>
- <p class="muted">Если понадобится, можно прокручивать JSON по частям. Для обычной передачи результатов удобнее сфотографировать карточки выше.</p>
- <textarea id="json" readonly placeholder="JSON появится после тестирования"></textarea>
+ <h2>Полный JSON отчёта</h2>
+ <p class="muted">Не нужно скачивать или отправлять JSON. Он находится здесь только для дополнительной проверки; фотографии карточек и сводки достаточно.</p>
+ <textarea id="json" readonly placeholder="Отчёт появится после тестирования"></textarea>
 </div>
 <script>
 (()=>{"use strict";
 const $=id=>document.getElementById(id);
-let report=null,pageIndex=0,groups=[];
+let report=null,pageIndex=0;
 const PER_PAGE=2;
-function add(arr,id,status,detail){arr.push({id,status,detail:String(detail||"").slice(0,700)});}
-function statusLine(id,status,detail){return {id,status,detail};}
+function add(a,id,status,detail){a.push({id,status,detail:String(detail||"").slice(0,850)});}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function render(){
  if(!report)return;
  const pages=Math.max(1,Math.ceil(report.checks.length/PER_PAGE));
@@ -58,70 +64,124 @@ function render(){
  ["prev","prev2"].forEach(id=>$(id).disabled=pageIndex===0);
  ["next","next2"].forEach(id=>$(id).disabled=pageIndex>=pages-1);
 }
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function nav(delta){pageIndex+=delta;render();}
+function nav(d){pageIndex+=d;render();}
+function safe(a,id,fn){try{const r=fn();add(a,id,r.status||"PASS",r.detail||"Операция выполнена.");}catch(e){add(a,id,"INFO",e.name+": "+e.message);}}
 async function run(){
- $("status").textContent="Выполняются проверки…";$("status").className="warn";$("run").disabled=true;
- const checks=[];
- // Direction 1: exercise JS-driven re-entry during WebIDL argument conversion.
- try{
-  const c=document.createElement("canvas");let nestedCalls=0,nestedContext=null,outerContext=null,conversionCount=0;
-  const arg={toString(){conversionCount++;nestedCalls++;nestedContext=c.getContext("2d");return "2d";}};
-  outerContext=c.getContext(arg);
-  const same=!!outerContext&&outerContext===nestedContext;
-  add(checks,"canvas-reentrancy.argument-conversion",nestedCalls===1&&conversionCount===1?"PASS":"INFO",
-   "Вызов вложенного getContext во время преобразования аргумента: calls="+nestedCalls+", conversions="+conversionCount+".");
-  add(checks,"canvas-reentrancy.context-identity",same?"PASS":"INFO",
-   "Внешний и вложенный вызовы вернули один объект контекста: "+same+". Тип внешнего результата: "+(outerContext?Object.prototype.toString.call(outerContext):"null")+".");
-  add(checks,"canvas-reentrancy.context-stability",(()=>{try{return c.getContext("2d")===nestedContext?"PASS":"INFO";}catch(e){return "INFO";}})(),
-   "Повторный обычный getContext возвращает тот же объект контекста, если 2D-контекст доступен.");
- }catch(e){add(checks,"canvas-reentrancy.exception","INFO",e.name+": "+e.message);}
- // Direction 2: non-destructive FontFace lifecycle checks.
- try{
-  const available=typeof FontFace==="function"&&document.fonts;
-  add(checks,"fontproxy.api-availability",available?"PASS":"INFO",
-   "FontFace="+typeof FontFace+"; document.fonts="+(document.fonts?"available":"unavailable")+".");
-  if(available){
-   let face=null;
-   try{
-    face=new FontFace("BoundaryLabLocal",'local("Arial")');
-    const loaded=await face.load();
-    document.fonts.add(loaded);
-    const c=document.createElement("canvas"),ctx=c.getContext("2d");
-    ctx.font='16px "BoundaryLabLocal"';
-    const before=ctx.measureText("BoundaryLab").width;
-    document.fonts.delete(loaded);
-    const after=ctx.measureText("BoundaryLab").width;
-    add(checks,"fontproxy.load-add-measure",Number.isFinite(before)&&before>0?"PASS":"INFO",
-     "FontFace load/add и Canvas measureText выполнены; ширина до удаления="+before+".");
-    add(checks,"fontproxy.remove-retained-reference",Number.isFinite(after)?"PASS":"INFO",
-     "После удаления из document.fonts объект JS оставался доступен; ширина после удаления="+after+". Это проверка обычного жизненного цикла, не тест UAF.");
-    face=null;
-   }catch(e){if(face){try{document.fonts.delete(face);}catch(_){}}add(checks,"fontproxy.lifecycle","INFO",e.name+": "+e.message);}
-  }else add(checks,"fontproxy.lifecycle","INFO","FontFace или document.fonts недоступны в этом контексте.");
- }catch(e){add(checks,"fontproxy.exception","INFO",e.name+": "+e.message);}
- // Direction 3: OffscreenCanvas exposure and worker support.
- add(checks,"offscreencanvas.window-constructor",typeof OffscreenCanvas==="function"?"PASS":"INFO",
-  "typeof OffscreenCanvas = "+typeof OffscreenCanvas+".");
- add(checks,"offscreencanvas.transfer-control",typeof HTMLCanvasElement!=="undefined"&&typeof HTMLCanvasElement.prototype.transferControlToOffscreen==="function"?"PASS":"INFO",
-  "transferControlToOffscreen = "+(typeof HTMLCanvasElement!=="undefined"?typeof HTMLCanvasElement.prototype.transferControlToOffscreen:"HTMLCanvasElement unavailable")+".");
- await new Promise(resolve=>{
-  if(typeof Worker!=="function"||typeof Blob!=="function"||!URL.createObjectURL){add(checks,"offscreencanvas.worker-probe","INFO","Worker/Blob/object URL недоступны; проверка Worker пропущена.");resolve();return;}
-  const source='self.postMessage({offscreen:typeof OffscreenCanvas, fontFace:typeof FontFace, ua:navigator.userAgent});';
-  let url=null,w=null,done=false;
-  const finish=(status,detail)=>{if(done)return;done=true;try{if(w)w.terminate();if(url)URL.revokeObjectURL(url);}catch(_){}add(checks,"offscreencanvas.worker-probe",status,detail);resolve();};
-  try{url=URL.createObjectURL(new Blob([source],{type:"text/javascript"}));w=new Worker(url);w.onmessage=e=>finish("PASS","В Worker: OffscreenCanvas="+e.data.offscreen+"; FontFace="+e.data.fontFace+".");w.onerror=e=>finish("INFO","Worker error: "+(e.message||"unknown"));setTimeout(()=>finish("INFO","Worker probe timed out."),4000);}
-  catch(e){finish("INFO",e.name+": "+e.message);}
+ $("run").disabled=true;$("status").textContent="Выполняются проверки…";$("status").className="warn";
+ const c=[];
+ // 1. Canvas re-entry while WebIDL converts the argument.
+ safe(c,"canvas.reentry-string-conversion",()=>{
+  const el=document.createElement("canvas");let conversions=0,nested=0,inner=null,outer=null;
+  const arg={toString(){conversions++;nested++;inner=el.getContext("2d");return "2d";}};
+  outer=el.getContext(arg);
+  return {status:conversions===1&&nested===1?"PASS":"INFO",detail:"Преобразований аргумента="+conversions+"; вложенных вызовов="+nested+"; внешний контекст получен="+!!outer+"."};
  });
- const counts={};for(const c of checks)counts[c.status]=(counts[c.status]||0)+1;
- report={schema:"ps4-webkit-focused-research/1",created:new Date().toISOString(),target:"PS4 14.05",userAgent:navigator.userAgent,counts,checks,
- note:"All tests are non-destructive observations. PASS/INFO do not establish or exclude a WebKit sandbox escape. No memory corruption or sandbox bypass is attempted."};
+ safe(c,"canvas.context-identity",()=>{
+  const el=document.createElement("canvas");let inner=null;
+  const arg={toString(){inner=el.getContext("2d");return "2d";}};
+  const outer=el.getContext(arg);
+  return {status:!!outer&&outer===inner?"PASS":"INFO",detail:"Внешний и вложенный вызовы вернули один объект: "+(!!outer&&outer===inner)+"."};
+ });
+ safe(c,"canvas.context-stability",()=>{
+  const el=document.createElement("canvas"),x=el.getContext("2d"),y=el.getContext("2d");
+  return {status:x&&x===y?"PASS":"INFO",detail:"Повторный getContext('2d') сохраняет идентичность: "+(!!x&&x===y)+"."};
+ });
+ safe(c,"canvas.context-type-matrix",()=>{
+  const el=document.createElement("canvas"),types=["2d","webgl","webgl2","bitmaprenderer"];
+  const out=types.map(t=>{try{return t+"="+(el.getContext(t)?"available":"null");}catch(e){return t+"="+e.name;}});
+  return {status:"PASS",detail:out.join("; ")+". Это инвентаризация доступности, а не тест уязвимости."};
+ });
+ safe(c,"canvas.state-reset",()=>{
+  const el=document.createElement("canvas"),x=el.getContext("2d");if(!x)return {status:"INFO",detail:"2D context недоступен."};
+  x.fillStyle="#123456";x.save();x.translate(7,9);x.restore();x.setTransform(1,0,0,1,0,0);
+  return {status:x.fillStyle==="#123456"?"PASS":"INFO",detail:"Проверка обычных операций состояния Canvas завершена; fillStyle="+x.fillStyle+"."};
+ });
+ // 2. FontFace/FontProxy lifecycle; deliberately not a UAF or race test.
+ safe(c,"fontproxy.api-availability",()=>{
+  const ok=typeof FontFace==="function"&&!!document.fonts;
+  return {status:ok?"PASS":"INFO",detail:"FontFace="+typeof FontFace+"; document.fonts="+(document.fonts?"available":"unavailable")+"."};
+ });
+ try{
+  if(typeof FontFace==="function"&&document.fonts){
+   const face=new FontFace("BoundaryLabV3",'local("Arial")');const loaded=await face.load();document.fonts.add(loaded);
+   const cv=document.createElement("canvas"),ctx=cv.getContext("2d");ctx.font='16px "BoundaryLabV3"';
+   const before=ctx.measureText("BoundaryLab").width;const listed=document.fonts.check('16px "BoundaryLabV3"');
+   add(c,"fontproxy.load-add-measure",Number.isFinite(before)&&before>0?"PASS":"INFO","Загрузка и добавление завершены; measureText width="+before+"; fonts.check="+listed+".");
+   const deleted=document.fonts.delete(loaded);const retained=loaded.family;
+   add(c,"fontproxy.delete-retained-js-object",deleted&&retained==="BoundaryLabV3"?"PASS":"INFO","Удаление из FontFaceSet="+deleted+"; JS-ссылка сохранена; family="+retained+". Это НЕ проверка use-after-free.");
+   add(c,"fontproxy.measure-after-delete",Number.isFinite(ctx.measureText("BoundaryLab").width)?"PASS":"INFO","measureText после удаления вернул конечное значение. Это обычная функциональная проверка, не тест гонки.");
+  }else{
+   add(c,"fontproxy.load-add-measure","INFO","FontFace/document.fonts недоступны; lifecycle пропущен.");
+   add(c,"fontproxy.delete-retained-js-object","INFO","Проверка пропущена.");
+   add(c,"fontproxy.measure-after-delete","INFO","Проверка пропущена.");
+  }
+ }catch(e){add(c,"fontproxy.lifecycle","INFO",e.name+": "+e.message);}
+ // 3. DOM and CSS object behavior.
+ safe(c,"dom.fragment-append-order",()=>{
+  const f=document.createDocumentFragment(),root=document.createElement("div");
+  ["A","B","C"].forEach(v=>{const n=document.createElement("span");n.textContent=v;f.appendChild(n);});
+  root.appendChild(f);return {status:root.textContent==="ABC"?"PASS":"INFO",detail:"Порядок узлов после переноса DocumentFragment: "+root.textContent+"."};
+ });
+ safe(c,"dom.range-text-extraction",()=>{
+  const n=document.createElement("div");n.textContent="BoundaryLab";const r=document.createRange();r.selectNodeContents(n);
+  const t=r.toString();return {status:t==="BoundaryLab"?"PASS":"INFO",detail:"Range.toString()="+t+"; длина="+t.length+"."};
+ });
+ safe(c,"css.style-roundtrip",()=>{
+  const s=document.createElement("div").style;s.setProperty("width","17px");s.setProperty("opacity","0.5");
+  return {status:s.getPropertyValue("width")==="17px"&&s.getPropertyValue("opacity")==="0.5"?"PASS":"INFO",detail:"CSSStyleDeclaration round-trip: width="+s.width+"; opacity="+s.opacity+"."};
+ });
+ safe(c,"css.primitive-serialization",()=>{
+  const el=document.createElement("div");el.style.cssText="margin: 1px 2px; color: rgb(1, 2, 3);";
+  const first=el.style.cssText,second=el.style.cssText;
+  return {status:first===second&&first.length>0?"PASS":"INFO",detail:"Повторная сериализация CSS стабильна: "+(first===second)+"; value="+first+"."};
+ });
+ safe(c,"svg-dom-attributes",()=>{
+  const ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),r=document.createElementNS(ns,"rect");
+  r.setAttribute("width","12");r.setAttribute("height","8");s.appendChild(r);
+  return {status:r.getAttribute("width")==="12"&&s.firstChild===r?"PASS":"INFO",detail:"SVG namespace и DOM-атрибуты доступны; rect="+r.getAttribute("width")+"x"+r.getAttribute("height")+"."};
+ });
+ // 4. Worker and structured data APIs.
+ safe(c,"worker.api-availability",()=>({status:typeof Worker==="function"?"PASS":"INFO",detail:"Worker="+typeof Worker+"; Blob="+typeof Blob+"; URL.createObjectURL="+(typeof URL!=="undefined"?typeof URL.createObjectURL:"undefined")+"."}));
+ await new Promise(resolve=>{
+  if(typeof Worker!=="function"||typeof Blob!=="function"||!URL.createObjectURL){add(c,"worker.message-roundtrip","INFO","Worker prerequisites unavailable.");resolve();return;}
+  let w=null,u=null,done=false;
+  const finish=(st,d)=>{if(done)return;done=true;try{if(w)w.terminate();if(u)URL.revokeObjectURL(u);}catch(_){}add(c,"worker.message-roundtrip",st,d);resolve();};
+  try{u=URL.createObjectURL(new Blob(["self.onmessage=function(e){self.postMessage({echo:e.data,ua:navigator.userAgent});};"],{type:"text/javascript"}));w=new Worker(u);w.onmessage=e=>finish(e.data.echo==="boundary-v3"?"PASS":"INFO","Ответ Worker получен; echo="+e.data.echo+".");w.onerror=e=>finish("INFO","Worker error: "+(e.message||"unknown"));w.postMessage("boundary-v3");setTimeout(()=>finish("INFO","Worker timed out after 5 seconds."),5000);}catch(e){finish("INFO",e.name+": "+e.message);}
+ });
+ await new Promise(resolve=>{
+  if(typeof Worker!=="function"||typeof Blob!=="function"||!URL.createObjectURL){add(c,"worker.api-inventory","INFO","Worker probe unavailable.");resolve();return;}
+  let w=null,u=null,done=false;const finish=(st,d)=>{if(done)return;done=true;try{if(w)w.terminate();if(u)URL.revokeObjectURL(u);}catch(_){}add(c,"worker.api-inventory",st,d);resolve();};
+  try{u=URL.createObjectURL(new Blob(["self.postMessage({FontFace:typeof FontFace,OffscreenCanvas:typeof OffscreenCanvas,structuredClone:typeof structuredClone});"],{type:"text/javascript"}));w=new Worker(u);w.onmessage=e=>finish("PASS","Worker API: FontFace="+e.data.FontFace+"; OffscreenCanvas="+e.data.OffscreenCanvas+"; structuredClone="+e.data.structuredClone+".");w.onerror=e=>finish("INFO","Worker error: "+(e.message||"unknown"));setTimeout(()=>finish("INFO","Worker API inventory timed out."),5000);}catch(e){finish("INFO",e.name+": "+e.message);}
+ });
+ // 5. Typed memory APIs and platform surface inventory; no out-of-bounds access.
+ safe(c,"memory.typed-array-bounds",()=>{
+  const a=new Uint8Array(8);a.set([1,2,3,4]);const copy=a.slice(1,4);
+  return {status:copy.length===3&&copy[0]===2&&copy[2]===4?"PASS":"INFO",detail:"TypedArray length="+a.length+"; slice="+Array.from(copy).join(",")+"; запись/чтение в пределах массива."};
+ });
+ safe(c,"memory.arraybuffer-transfer",()=>{
+  if(typeof structuredClone!=="function")return {status:"INFO",detail:"structuredClone недоступен; безопасный transfer-тест пропущен."};
+  const b=new ArrayBuffer(4);new Uint8Array(b)[0]=42;
+  const moved=structuredClone(b,{transfer:[b]});
+  return {status:moved.byteLength===4&&b.byteLength===0?"PASS":"INFO",detail:"ArrayBuffer после transfer: source.byteLength="+b.byteLength+"; destination.byteLength="+moved.byteLength+"; destination[0]="+new Uint8Array(moved)[0]+"."};
+ });
+ safe(c,"memory.sharedarraybuffer-availability",()=>({status:typeof SharedArrayBuffer==="function"?"PASS":"INFO",detail:"SharedArrayBuffer="+typeof SharedArrayBuffer+"; Atomics="+typeof Atomics+"."}));
+ safe(c,"wasm.availability",()=>({status:typeof WebAssembly==="object"?"PASS":"INFO",detail:"WebAssembly="+typeof WebAssembly+"; WebAssembly.validate="+(typeof WebAssembly!=="undefined"?typeof WebAssembly.validate:"undefined")+"."}));
+ safe(c,"platform.offscreen-canvas-window",()=>({status:typeof OffscreenCanvas==="function"?"PASS":"INFO",detail:"Window OffscreenCanvas="+typeof OffscreenCanvas+"."}));
+ safe(c,"platform.offscreen-canvas-transfer",()=>({status:typeof HTMLCanvasElement!=="undefined"&&typeof HTMLCanvasElement.prototype.transferControlToOffscreen==="function"?"PASS":"INFO",detail:"transferControlToOffscreen="+(typeof HTMLCanvasElement!=="undefined"?typeof HTMLCanvasElement.prototype.transferControlToOffscreen:"HTMLCanvasElement unavailable")+"."}));
+ safe(c,"platform.webgl-availability",()=>{
+  const cv=document.createElement("canvas");let gl=null;try{gl=cv.getContext("webgl")||cv.getContext("experimental-webgl");}catch(_){}
+  return {status:gl?"PASS":"INFO",detail:"WebGL context="+(gl?"available":"unavailable")+". API presence only; no GPU stress test."};
+ });
+ const counts={PASS:0,INFO:0,ALERT:0};c.forEach(x=>counts[x.status]=(counts[x.status]||0)+1);
+ report={schema:"ps4-webkit-boundary-lab/3",created:new Date().toISOString(),target:"PS4 14.05",userAgent:navigator.userAgent,counts,checks:c,
+ note:"All checks are non-destructive API/functionality observations. PASS means only that the stated operation worked. INFO means unavailable or inconclusive. No memory corruption, exploit, sandbox bypass, privilege escalation, or GoldHEN installation is attempted."};
  $("json").value=JSON.stringify(report,null,2);
- $("summary").innerHTML="<p><b>Всего проверок:</b> "+checks.length+"</p><p><b>PASS:</b> "+(counts.PASS||0)+"</p><p><b>INFO:</b> "+(counts.INFO||0)+"</p><p><b>ALERT:</b> "+(counts.ALERT||0)+"</p><p>PASS означает, что тест выполнил заданную операцию. Это не означает, что обнаружена уязвимость.</p>";
- $("status").textContent="Проверки завершены";$("status").className="ok";$("show").disabled=false;$("run").disabled=false;pageIndex=0;render();
+ $("summary").innerHTML='<div class="bigcount">Всего проверок: '+c.length+'</div><div class="bigcount" style="color:#8ce5a9">PASS: '+counts.PASS+'</div><div class="bigcount" style="color:#ffdb8d">INFO: '+counts.INFO+'</div><div class="bigcount" style="color:#ff9b9b">ALERT: '+counts.ALERT+'</div><p>PASS не означает наличие уязвимости. INFO не означает, что функция отсутствует во всей прошивке: она могла быть недоступна только в данном контексте.</p>';
+ $("status").textContent="Все проверки завершены";$("status").className="ok";$("run").disabled=false;$("show").disabled=false;pageIndex=0;render();
 }
 $("run").addEventListener("click",run);$("show").addEventListener("click",()=>{$("reportPanel").scrollIntoView();render();});
 ["prev","prev2"].forEach(id=>$(id).addEventListener("click",()=>nav(-1)));
 ["next","next2"].forEach(id=>$(id).addEventListener("click",()=>nav(1)));
 })();
-</script></body></html>
+</script>
+</body></html>
